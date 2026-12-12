@@ -1,6 +1,6 @@
 import { buildMessage, cleanCity, decide, DEFAULT_SETTINGS, parseSettings, parseSlots } from './rain.ts';
 import type { AlertSettings, Slot } from './rain.ts';
-import { handleLesArcs } from './lifts.ts';
+import { handleLesArcs, handleLesArcsWebcams } from './lifts.ts';
 import { base64urlToBytes, importVapidPrivateKey, sendPush } from './webpush.ts';
 import type { PushTarget } from './webpush.ts';
 
@@ -151,6 +151,9 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   // État des remontées et pistes des Arcs (page officielle lue côté serveur, en cache 10 min).
   if (request.method === 'GET' && path === '/lesarcs') {
     return handleLesArcs(cors);
+  }
+  if (request.method === 'GET' && path === '/lesarcs/webcams') {
+    return handleLesArcsWebcams(cors);
   }
   if (request.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405, cors);
 

@@ -151,3 +151,72 @@ export async function handleLesArcs(cors: Record<string, string>, fetcher: typeo
     headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'max-age=300' },
   });
 }
+
+/* ---------- Webcams ---------- */
+
+export const LESARCS_WEBCAMS_URL = 'https://www.lesarcs.com/fr/livecams-et-webcams';
+const WEBCAMS_CACHE_SECONDS = 3600;
+
+export interface Webcam {
+  name: string;
+  /** Secteur (« Arc 1800 »…), si indiqué */
+  locality?: string;
+  /** Image fixe (webcam) ou vignette (livecam), sans paramètre de rafraîchissement */
+  image: string;
+  /** Page de la webcam sur le site de la station */
+  page: string;
+  /** Identifiant de la vidéo YouTube pour les livecams (direct) */
+  youtubeId?: string;
+}
+
+/** Lit les vignettes de la page « Livecams et webcams ». N'accepte que des images https. */
+export function parseWebcams(html: string): Webcam[] {
+  const cams: Webcam[] = [];
+  const seen = new Set<string>();
+  for (const match of html.matchAll(/<article class="node_teaser_small"[\s\S]*?<\/article>/g)) {
+    const block = match[0];
+    const img = /<img[^>]*src="(https:\/\/[^"]+)"[^>]*alt="([^"]*)"/.exec(block);
+    const link = /<a href="([^"]+)"[^>]*node_teaser_small-title[^>]*>([\s\S]*?)<\/a>/.exec(block);
+    if (!img || !link) continue;
+    const image = img[1].replace(/&amp;/g, '&').replace(/[?&]refreshed=\d+/, '');
+    const page = new URL(link[1].replace(/&amp;/g, '&'), LESARCS_WEBCAMS_URL).toString();
+    if (seen.has(page)) continue;
+    seen.add(page);
+    const name = decode(link[2]) || decode(img[2]);
+    const locality = decode(/node_teaser_small-locality[\s\S]*?<span>([\s\S]*?)<\/span>/.exec(block)?.[1] ?? '');
+    const youtubeId = /i\.ytimg\.com\/vi\/([\w-]{6,20})\//.exec(image)?.[1];
+    cams.push({ name, image, page, ...(locality ? { locality } : {}), ...(youtubeId ? { youtubeId } : {}) });
+  }
+  return cams;
+}
+
+/** Réponse JSON de /lesarcs/webcams ; mise en cache 1 heure (la liste change rarement). */
+export async function handleLesArcsWebcams(cors: Record<string, string>, fetcher: typeof fetch = fetch): Promise<Response> {
+  const cache = (globalThis as { caches?: { default?: CacheLike } }).caches?.default;
+  const cacheKey = new Request('https://pluvia-cache.invalid/lesarcs-webcams');
+  const headers = { ...cors, 'Content-Type': 'application/json; charset=utf-8' };
+  const cached = await cache?.match(cacheKey);
+  if (cached) return new Response(await cached.text(), { status: 200, headers: { ...headers, 'Cache-Control': 'max-age=600' } });
+
+  let cams: Webcam[] = [];
+  let status = 0;
+  try {
+    const response = await fetcher(LESARCS_WEBCAMS_URL, {
+      headers: { 'User-Agent': 'Pluvia (app meteo personnelle; https://github.com/lexahrro/pluvia)', 'Accept-Language': 'fr' },
+      signal: AbortSignal.timeout(10_000),
+    });
+    status = response.status;
+    if (response.ok) cams = parseWebcams(await response.text());
+  } catch {
+    // site injoignable
+  }
+  if (cams.length === 0) {
+    return new Response(JSON.stringify({ error: `Lecture impossible (réponse ${status})` }), { status: 502, headers });
+  }
+  const payload = JSON.stringify({ source: LESARCS_WEBCAMS_URL, fetchedAt: Date.now(), webcams: cams });
+  await cache?.put(
+    cacheKey,
+    new Response(payload, { headers: { 'Cache-Control': `max-age=${WEBCAMS_CACHE_SECONDS}`, 'Content-Type': 'application/json' } }),
+  );
+  return new Response(payload, { status: 200, headers: { ...headers, 'Cache-Control': 'max-age=600' } });
+}
