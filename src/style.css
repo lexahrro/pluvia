@@ -1347,3 +1347,13 @@ html.modal-open {
   height: 0.9rem;
   border-radius: 0.2rem;
 }
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -11,6 +11,7 @@ import {
   SNOW_LINE_OFFSET_M,
 } from './mountain.ts';
 import type { LevelHour, MountainForecast, MountainSettings } from './mountain.ts';
+import { detectSkiArea } from './ski-area.ts';
 import { mountSnowMap } from './snow-map.ts';
 import type { SnowMapHandle } from './snow-map.ts';
 import { dayDifference, formatDeviceTime, formatTime, formatWeekdayLong, localHour, setDisplayTimeZone } from './time.ts';
@@ -258,7 +259,7 @@ function renderChart(f: MountainForecast, now: number): HTMLElement {
 }
 
 /** Réglage des altitudes du pied et du sommet des pistes. */
-function renderSettingsForm(settings: MountainSettings, estimated: boolean, onSave: (s: MountainSettings) => void): HTMLElement {
+function renderSettingsForm(settings: MountainSettings, onSave: (s: MountainSettings) => void, onDetect: () => void): HTMLElement {
   const form = el('form', 'mountain-settings');
   const input = (labelText: string, value: number): HTMLInputElement => {
     const field = el('input');
@@ -278,9 +279,22 @@ function renderSettingsForm(settings: MountainSettings, estimated: boolean, onSa
   const submit = el('button', 'retry', 'Mettre à jour');
   submit.type = 'submit';
   form.append(submit);
-  if (estimated) {
-    form.append(el('p', 'metric-sub', 'Altitudes estimées : indique celles de ta station pour des prévisions justes.'));
+  let note: string;
+  if (settings.source === 'auto') {
+    note = `Domaine détecté sur OpenStreetMap (${settings.lifts ?? '?'} remontées) : gare la plus basse et la plus haute. Modifie si besoin.`;
+  } else if (settings.source === 'estimate') {
+    note = 'Aucun domaine skiable trouvé à moins de 3 km : altitudes estimées. Indique celles de ta station.';
+  } else {
+    note = 'Altitudes saisies à la main.';
   }
+  const noteEl = el('p', 'metric-sub', note);
+  if (settings.source !== 'auto') {
+    const detect = el('button', 'link-button', 'Détecter le domaine');
+    detect.type = 'button';
+    detect.addEventListener('click', onDetect);
+    noteEl.append(' ', detect);
+  }
+  form.append(noteEl);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const b = Number(base.value);
@@ -291,7 +305,7 @@ function renderSettingsForm(settings: MountainSettings, estimated: boolean, onSa
       return;
     }
     top.setCustomValidity('');
-    onSave({ base: Math.round(b), top: Math.round(t) });
+    onSave({ base: Math.round(b), top: Math.round(t), source: 'manual' });
   });
   return form;
 }
@@ -309,19 +323,34 @@ export function renderMountain(pane: HTMLElement, position: Position, key: strin
   let destroyed = false;
   let run = 0;
 
-  async function draw(): Promise<void> {
+  /** Altitudes du domaine : détectées sur OpenStreetMap (et mémorisées), sinon estimées. */
+  async function findSettings(): Promise<MountainSettings> {
+    pane.replaceChildren(el('p', 'status', 'Recherche du domaine skiable…'));
+    try {
+      const area = await detectSkiArea(position.lat, position.lon);
+      if (area) {
+        const settings: MountainSettings = { base: area.base, top: area.top, source: 'auto', lifts: area.lifts };
+        saveSettings(key, settings);
+        return settings;
+      }
+    } catch {
+      // OpenStreetMap indisponible : on estime, et on réessaiera au prochain affichage.
+    }
+    const ground = await fetchElevation(position.lat, position.lon);
+    return { base: Math.round(ground / 10) * 10, top: Math.round((ground + 800) / 50) * 50, source: 'estimate' };
+  }
+
+  async function draw(forceDetect = false): Promise<void> {
     const token = ++run;
     map?.destroy();
     map = undefined;
     pane.replaceChildren(el('p', 'status', 'Chargement des prévisions montagne…'));
 
-    let settings = loadSettings(key);
-    const estimated = settings === null;
+    let settings = forceDetect ? null : loadSettings(key);
     try {
-      if (!settings) {
-        const ground = await fetchElevation(position.lat, position.lon);
-        settings = { base: Math.round(ground / 10) * 10, top: Math.round((ground + 800) / 50) * 50 };
-      }
+      if (!settings) settings = await findSettings();
+      if (destroyed || token !== run) return;
+      pane.replaceChildren(el('p', 'status', 'Chargement des prévisions montagne…'));
       const { forecast, savedAt } = await fetchMountain(key, position.lat, position.lon, settings);
       if (destroyed || token !== run) return;
       setDisplayTimeZone(forecast.timezone);
@@ -330,10 +359,14 @@ export function renderMountain(pane: HTMLElement, position: Position, key: strin
 
       const header = el('section', 'mountain-head');
       header.append(el('h2', undefined, `Montagne · ${placeLabel}`));
-      const form = renderSettingsForm(forecast.settings, estimated, (next) => {
-        saveSettings(key, next);
-        void draw();
-      });
+      const form = renderSettingsForm(
+        forecast.settings,
+        (next) => {
+          saveSettings(key, next);
+          void draw();
+        },
+        () => void draw(true),
+      );
       const mapSection = el('section', 'radar');
       mapSection.append(el('h2', undefined, 'Neige prévue autour de toi'));
 

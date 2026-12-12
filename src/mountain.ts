@@ -9,6 +9,10 @@ export interface MountainSettings {
   /** Altitudes en mètres */
   base: number;
   top: number;
+  /** auto : détecté sur OpenStreetMap ; manual : saisi ; estimate : altitude du lieu + 800 m (non enregistré) */
+  source?: 'auto' | 'manual' | 'estimate';
+  /** Nombre de remontées du domaine détecté */
+  lifts?: number;
 }
 
 /** Une heure de prévision à une altitude. `time` : fin de l'heure (ms), comme dans Open-Meteo. */
