@@ -12,6 +12,7 @@ import {
 } from './mountain.ts';
 import type { LevelHour, MountainForecast, MountainSettings } from './mountain.ts';
 import { detectSkiArea } from './ski-area.ts';
+import { isLesArcs, mountLiveLifts } from './live-lifts.ts';
 import { mountSnowMap } from './snow-map.ts';
 import type { SnowMapHandle } from './snow-map.ts';
 import { dayDifference, formatDeviceTime, formatTime, formatWeekdayLong, localHour, setDisplayTimeZone } from './time.ts';
@@ -477,6 +478,11 @@ export function renderMountain(pane: HTMLElement, position: Position, key: strin
       pane.replaceChildren(header, form);
       if (savedAt) {
         pane.append(el('p', 'offline', `Hors ligne : données reçues à ${formatDeviceTime(savedAt)}. Elles peuvent ne plus être à jour.`));
+      }
+      const live = isLesArcs(position) ? el('section', 'conditions live-lifts') : null;
+      if (live) {
+        pane.append(live);
+        mountLiveLifts(live);
       }
       pane.append(
         renderSummary(forecast, now),

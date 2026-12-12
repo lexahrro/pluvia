@@ -1396,3 +1396,92 @@ html.modal-open {
 .ski-ok { color: var(--fg); }
 .ski-warn { color: var(--warn); }
 .ski-bad { color: var(--error); font-weight: 600; }
+
+/* Remontées et pistes en direct (Les Arcs) */
+.live-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.live-sector {
+  margin-bottom: 0.5rem;
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.live-sector summary {
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.live-sector h4 {
+  margin: 0.3rem 0.8rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.live-sector > .metric-sub {
+  margin: 0 0.8rem 0.5rem;
+}
+
+.live-list {
+  margin: 0 0 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.live-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.4rem 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.85rem;
+}
+
+.live-dot {
+  flex: 0 0 0.65rem;
+  height: 0.65rem;
+  margin-top: 0.3rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.live-open .live-dot:not([class*='trail-']) { background: #4ade80; }
+.live-forecast .live-dot:not([class*='trail-']) { background: var(--warn); }
+.trail-green { background: #22c55e; }
+.trail-blue { background: #3b82f6; }
+.trail-red { background: #ef4444; }
+.trail-black { background: #111; border: 1px solid rgba(255, 255, 255, 0.6); }
+
+.live-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.live-sub,
+.live-message {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.live-message {
+  color: var(--warn);
+}
+
+.live-status {
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.live-open .live-status { color: #4ade80; font-weight: 600; }
+.live-forecast .live-status { color: var(--warn); }
