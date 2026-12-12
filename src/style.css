@@ -1579,3 +1579,20 @@ html.modal-open {
 .webcam-caption {
   margin: 0.5rem 0 0;
 }
+
+.webcam-card[hidden] {
+  display: none;
+}
+
+.webcam-more {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}

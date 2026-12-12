@@ -16,6 +16,8 @@ interface Webcam {
 const OFFICIAL_URL = 'https://www.lesarcs.com/fr/livecams-et-webcams';
 /** Les images fixes sont rafraîchies par l'hébergeur toutes les quelques minutes : on force un rechargement toutes les 10 min. */
 const REFRESH_MS = 10 * 60 * 1000;
+/** Nombre de webcams affichées avant « Voir plus ». */
+const VISIBLE_COUNT = 4;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -99,6 +101,7 @@ function openCam(cam: Webcam, opener: HTMLElement): void {
 
 function renderCams(container: HTMLElement, cams: Webcam[]): void {
   const grid = el('div', 'webcam-grid');
+  const extra: HTMLElement[] = [];
   for (const cam of cams) {
     const card = el('button', 'webcam-card');
     card.type = 'button';
@@ -114,11 +117,28 @@ function renderCams(container: HTMLElement, cams: Webcam[]): void {
     card.append(img, label);
     if (cam.youtubeId) card.append(el('span', 'webcam-live', '● Direct'));
     card.addEventListener('click', () => openCam(cam, card));
+    if (grid.childElementCount >= VISIBLE_COUNT) {
+      card.hidden = true;
+      extra.push(card);
+    }
     grid.append(card);
+  }
+  const parts: HTMLElement[] = [el('h2', undefined, 'Webcams'), grid];
+  if (extra.length > 0) {
+    const more = el('button', 'webcam-more');
+    more.type = 'button';
+    const update = (open: boolean): void => {
+      for (const card of extra) card.hidden = !open;
+      more.textContent = open ? 'Voir moins' : `Voir les ${extra.length} autres webcams`;
+      more.setAttribute('aria-expanded', String(open));
+    };
+    more.addEventListener('click', () => update(more.getAttribute('aria-expanded') !== 'true'));
+    update(false);
+    parts.push(more);
   }
   const source = el('p', 'metric-sub');
   source.append('Webcams de la station : ', sourceLink(OFFICIAL_URL, 'lesarcs.com'), '.');
-  container.replaceChildren(el('h2', undefined, 'Webcams'), grid, source);
+  container.replaceChildren(...parts, source);
 }
 
 /** Monte la section des webcams dans `container` (déjà dans la page). Ne lève jamais d'erreur. */
