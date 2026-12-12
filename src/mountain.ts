@@ -32,6 +32,8 @@ export interface LevelHour {
   visibility: number | null;
   code: number | null;
   isDay: boolean;
+  /** Indice UV (null si absent, ou données en cache d'une version précédente) */
+  uv?: number | null;
 }
 
 export interface MountainForecast {
@@ -101,7 +103,7 @@ export function buildMountainUrl(lat: number, lon: number, settings: MountainSet
     longitude: `${lon.toFixed(4)},${lon.toFixed(4)}`,
     elevation: `${Math.round(settings.base)},${Math.round(settings.top)}`,
     hourly:
-      'temperature_2m,apparent_temperature,snowfall,snow_depth,freezing_level_height,wind_speed_10m,wind_gusts_10m,visibility,weather_code,is_day',
+      'temperature_2m,apparent_temperature,snowfall,snow_depth,freezing_level_height,wind_speed_10m,wind_gusts_10m,visibility,weather_code,is_day,uv_index',
     past_days: '2',
     forecast_days: '7',
     timeformat: 'unixtime',
@@ -126,6 +128,7 @@ interface LevelResponse {
     visibility?: Nums;
     weather_code?: Nums;
     is_day?: Nums;
+    uv_index?: Nums;
   };
 }
 
@@ -151,6 +154,7 @@ function parseLevel(json: LevelResponse): LevelHour[] {
       visibility: at(h.visibility, i),
       code: at(h.weather_code, i),
       isDay: at(h.is_day, i) !== 0,
+      uv: at(h.uv_index, i),
     };
   });
 }

@@ -129,6 +129,9 @@ function renderLevels(f: MountainForecast, now: number): HTMLElement {
         el('p', 'metric-sub', `Vent ${h.wind === null ? '—' : Math.round(h.wind)} km/h · rafales ${h.gust === null ? '—' : Math.round(h.gust)}`),
         el('p', 'metric-sub', `Visibilité ${visibility(h.visibility)}`),
       );
+      if (h.gust !== null && h.gust >= GUST_CLOSE) {
+        box.append(el('p', 'metric-sub ski-bad', 'Rafales fortes : remontées exposées à l’arrêt possible'));
+      }
     } else {
       box.append(el('p', 'metric-sub', 'Pas de données.'));
     }
@@ -164,6 +167,107 @@ function dayStats(hours: LevelHour[], offset: number, now: Date): DayStats {
     snow,
     gust: gusts.length ? Math.max(...gusts) : null,
   };
+}
+
+/** Rafales au sommet (km/h) à partir desquelles les remontées exposées sont souvent ralenties ou fermées. */
+const GUST_WARN = 40;
+const GUST_CLOSE = 60;
+
+function gustInfo(gust: number | null): { text: string; level: 'ok' | 'warn' | 'bad' } {
+  if (gust === null) return { text: 'vent inconnu', level: 'ok' };
+  const value = `rafales ${Math.round(gust)} km/h`;
+  if (gust >= GUST_CLOSE) return { text: `${value} : risque de fermeture des remontées hautes`, level: 'bad' };
+  if (gust >= GUST_WARN) return { text: `${value} : remontées exposées ralenties possibles`, level: 'warn' };
+  return { text: value, level: 'ok' };
+}
+
+function visibilityInfo(meters: number | null): { text: string; level: 'ok' | 'warn' | 'bad' } {
+  if (meters === null) return { text: 'visibilité inconnue', level: 'ok' };
+  if (meters < 1000) return { text: 'brouillard ou jour blanc', level: 'bad' };
+  if (meters < 5000) return { text: 'visibilité réduite', level: 'warn' };
+  return { text: 'bonne visibilité', level: 'ok' };
+}
+
+function uvInfo(uv: number | null): string {
+  if (uv === null) return 'UV inconnu';
+  const value = Math.round(uv);
+  if (value >= 8) return `UV ${value} : très fort`;
+  if (value >= 6) return `UV ${value} : fort`;
+  if (value >= 3) return `UV ${value} : modéré`;
+  return `UV ${value} : faible`;
+}
+
+/** Heures dont le début tombe dans la plage [from, to[ (heures locales) du jour `offset`. */
+function slotHours(hours: LevelHour[], offset: number, now: Date, from: number, to: number): LevelHour[] {
+  return hours.filter((h) => {
+    const start = new Date(h.time - HOUR_MS);
+    const hour = localHour(start);
+    return dayDifference(start, now) === offset && hour >= from && hour < to;
+  });
+}
+
+function maxOf(values: (number | null | undefined)[]): number | null {
+  const list = values.filter((v): v is number => typeof v === 'number');
+  return list.length ? Math.max(...list) : null;
+}
+
+function minOf(values: (number | null | undefined)[]): number | null {
+  const list = values.filter((v): v is number => typeof v === 'number');
+  return list.length ? Math.min(...list) : null;
+}
+
+/**
+ * Conditions pendant les heures de ski (9 h – 13 h et 13 h – 17 h) : vent au sommet (risque de fermeture
+ * des remontées), visibilité au pied et au sommet, UV maximal au sommet.
+ */
+function renderSkiConditions(f: MountainForecast, nowDate: Date): HTMLElement {
+  const section = el('section', 'conditions');
+  section.append(el('h2', undefined, 'Conditions de ski (9 h – 17 h)'));
+  const now = nowDate.getTime();
+  const slots: [string, number, number][] = [
+    ['Matin', 9, 13],
+    ['Après-midi', 13, 17],
+  ];
+  for (let offset = 0; offset < 3; offset++) {
+    const date = new Date(now + offset * 24 * HOUR_MS);
+    const title = offset === 0 ? 'Aujourd’hui' : offset === 1 ? 'Demain' : capitalize(formatWeekdayLong(date));
+    const card = el('div', 'ski-day');
+    card.append(el('h3', undefined, title));
+    let any = false;
+    for (const [name, from, to] of slots) {
+      const top = slotHours(f.top, offset, nowDate, from, to).filter((h) => h.time > now);
+      const base = slotHours(f.base, offset, nowDate, from, to).filter((h) => h.time > now);
+      if (top.length === 0) continue;
+      any = true;
+      const wind = gustInfo(maxOf(top.map((h) => h.gust)));
+      const visTop = visibilityInfo(minOf(top.map((h) => h.visibility)));
+      const visBase = visibilityInfo(minOf(base.map((h) => h.visibility)));
+      const row = el('div', 'ski-slot');
+      row.append(el('span', 'ski-slot-name', name));
+      const lines = el('div', 'ski-slot-lines');
+      lines.append(
+        el('span', `ski-${wind.level}`, `Sommet : ${wind.text}`),
+        el('span', `ski-${visTop.level}`, `Sommet : ${visTop.text}`),
+        el('span', `ski-${visBase.level}`, `Pied : ${visBase.text}`),
+      );
+      row.append(lines);
+      card.append(row);
+    }
+    if (!any) continue;
+    const uv = maxOf(slotHours(f.top, offset, nowDate, 9, 17).map((h) => h.uv));
+    card.append(el('p', 'metric-sub', `Sommet : ${uvInfo(uv)}`));
+    section.append(card);
+  }
+  section.append(
+    el(
+      'p',
+      'metric-sub',
+      `Les remontées exposées ferment souvent au-delà de ${GUST_CLOSE} km/h de rafales (seuil variable selon la station). ` +
+        'En altitude, l’UV augmente d’environ 10 % tous les 1 000 m et la neige fraîche en réfléchit jusqu’à 80 % : ' +
+        'lunettes et crème solaire même par temps couvert.',
+    ),
+  );
+  return section;
 }
 
 /** Aujourd'hui, demain et après-demain, au pied et au sommet. */
@@ -377,6 +481,7 @@ export function renderMountain(pane: HTMLElement, position: Position, key: strin
       pane.append(
         renderSummary(forecast, now),
         renderLevels(forecast, now),
+        renderSkiConditions(forecast, nowDate),
         renderChart(forecast, now),
         renderDays(forecast, nowDate),
         mapSection,

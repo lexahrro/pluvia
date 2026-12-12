@@ -1357,3 +1357,42 @@ html.modal-open {
   text-decoration: underline;
   cursor: pointer;
 }
+
+.ski-day {
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ski-day h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.ski-day .metric-sub {
+  margin: 0.3rem 0 0;
+}
+
+.ski-slot {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.85rem;
+}
+
+.ski-slot-name {
+  flex: 0 0 5.5rem;
+  color: var(--muted);
+}
+
+.ski-slot-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.ski-ok { color: var(--fg); }
+.ski-warn { color: var(--warn); }
+.ski-bad { color: var(--error); font-weight: 600; }
