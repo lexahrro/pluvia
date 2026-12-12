@@ -1427,12 +1427,17 @@ html.modal-open {
   font-weight: 600;
 }
 
+.live-sector[open] {
+  /* Espace sous le dernier élément : une marge d'enfant « déborderait » hors du fond de l'accordéon. */
+  padding-bottom: 0.6rem;
+}
+
 .live-sector > .metric-sub {
-  margin: 0 0.8rem 0.5rem;
+  margin: 0.2rem 0.8rem 0;
 }
 
 .live-list {
-  margin: 0 0 0.4rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
