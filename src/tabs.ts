@@ -1,7 +1,7 @@
 import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
 
-export type View = 'today' | 'days' | 'alerts';
+export type View = 'today' | 'days' | 'mountain' | 'alerts';
 
 export interface TabBar {
   element: HTMLElement;
@@ -11,6 +11,7 @@ export interface TabBar {
 const TABS: { view: View; label: string; icon: IconName }[] = [
   { view: 'today', label: 'Aujourd’hui', icon: 'drop' },
   { view: 'days', label: 'Jours', icon: 'calendar' },
+  { view: 'mountain', label: 'Montagne', icon: 'mountain' },
   { view: 'alerts', label: 'Alertes', icon: 'bell' },
 ];
 

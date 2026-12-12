@@ -1233,3 +1233,117 @@ html.modal-open {
   image-rendering: auto;
   filter: blur(2px);
 }
+
+/* Page « Montagne » */
+.mountain-head h2 {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.mountain-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.mountain-settings label {
+  display: flex;
+  flex: 1 1 7rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.mountain-settings input {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 0.6rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--fg);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.mountain-settings .retry {
+  margin: 0;
+}
+
+.mountain-settings p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.mountain-levels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.mountain-level .metric-sub {
+  margin-top: 0.15rem;
+}
+
+.mountain-days {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 0.4rem;
+  font-size: 0.85rem;
+}
+
+.mountain-days th {
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+
+.mountain-days td {
+  padding: 0.5rem 0.6rem;
+  background: rgba(255, 255, 255, 0.06);
+  vertical-align: top;
+}
+
+.mountain-days td strong,
+.mountain-days td span {
+  display: block;
+}
+
+.mountain-days td span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.mountain-chart {
+  width: 100%;
+  height: auto;
+}
+
+.mc-snow { fill: #cfe8ff; }
+.mc-freezing { fill: none; stroke: var(--warn); stroke-width: 2; }
+.mc-ref { stroke: rgba(255, 255, 255, 0.25); stroke-dasharray: 3 3; }
+.mc-tick { stroke: rgba(255, 255, 255, 0.3); }
+.mc-axis { fill: var(--muted); font-size: 9px; }
+
+.snow-map {
+  height: 18rem;
+}
+
+.snow-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.snow-swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 0.2rem;
+}

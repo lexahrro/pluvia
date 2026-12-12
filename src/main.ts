@@ -24,6 +24,8 @@ import { loadDays, saveDays } from './days-cache.ts';
 import { renderDays } from './days-ui.ts';
 import { createTabBar } from './tabs.ts';
 import type { TabBar, View } from './tabs.ts';
+import { renderMountain } from './mountain-ui.ts';
+import type { MountainView } from './mountain-ui.ts';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -46,6 +48,9 @@ let daysContext: DaysContext | undefined;
 let todayPane: HTMLElement | undefined;
 let daysPane: HTMLElement | undefined;
 let alertsPane: HTMLElement | undefined;
+let mountainPane: HTMLElement | undefined;
+/** Écran « Montagne » : chargé seulement quand on l'ouvre, détruit à chaque rechargement (il contient une carte). */
+let mountainView: MountainView | undefined;
 let tabBar: TabBar | undefined;
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -80,9 +85,24 @@ function showView(next: View): void {
   if (todayPane) todayPane.hidden = next !== 'today';
   if (daysPane) daysPane.hidden = next !== 'days';
   if (alertsPane) alertsPane.hidden = next !== 'alerts';
+  if (mountainPane) mountainPane.hidden = next !== 'mountain';
   tabBar?.set(next);
   window.scrollTo(0, 0);
   if (next === 'days') void ensureDays();
+  if (next === 'mountain') ensureMountain();
+}
+
+/** Charge l'écran « Montagne » pour le lieu en cours, une seule fois par chargement du lieu. */
+function ensureMountain(): void {
+  const context = daysContext;
+  if (!context || !mountainPane || mountainView) return;
+  mountainView = renderMountain(
+    mountainPane,
+    context.position,
+    context.key,
+    selectionLabel(selection, context.position),
+    () => void load(),
+  );
 }
 
 function renderShell(): { content: HTMLElement; topBar: TopBar } {
@@ -93,6 +113,10 @@ function renderShell(): { content: HTMLElement; topBar: TopBar } {
   days.append(el('p', 'status', 'Chargement des prévisions…'));
   const alerts = el('div', 'content');
   alerts.append(el('p', 'status', 'Chargement…'));
+  const mountain = el('div', 'content');
+  mountain.append(el('p', 'status', 'Chargement des prévisions montagne…'));
+  mountainPane = mountain;
+  mountain.hidden = view !== 'mountain';
   const topBar = createTopBar(selection, selectionLabel(selection), choose);
   todayPane = content;
   daysPane = days;
@@ -105,6 +129,7 @@ function renderShell(): { content: HTMLElement; topBar: TopBar } {
     topBar.element,
     content,
     days,
+    mountain,
     alerts,
     el('footer', 'footer', 'Météo, lieux et qualité de l\u2019air : Open-Meteo.com (CC BY 4.0) · données air : CAMS'),
   );
@@ -256,6 +281,8 @@ async function load(): Promise<void> {
   const token = ++loadToken;
   radar?.destroy();
   radar = undefined;
+  mountainView?.destroy();
+  mountainView = undefined;
   daysContext = undefined;
   const { content, topBar } = renderShell();
   setMood('none');
@@ -274,6 +301,7 @@ async function load(): Promise<void> {
   // L'écran « Jours » ne se charge que si on l'ouvre (tout de suite s'il est déjà affiché).
   daysContext = { position, key, loaded: false };
   if (view === 'days') void ensureDays();
+  if (view === 'mountain') ensureMountain();
 
   let updatedAt: Date | undefined;
   try {

@@ -177,7 +177,7 @@ export function renderFrame(values: number[], n: number, size: number): Uint8Cla
   return out;
 }
 
-function toDataUrl(rgba: Uint8ClampedArray, size: number): string | null {
+export function toDataUrl(rgba: Uint8ClampedArray, size: number): string | null {
   try {
     const canvas = document.createElement('canvas');
     canvas.width = size;
